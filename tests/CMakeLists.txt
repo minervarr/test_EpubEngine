@@ -9,6 +9,7 @@ add_executable(ce_tests
   unit/test_options.cpp
   unit/test_encoding.cpp
   unit/test_encoding_math.cpp
+  unit/test_simd_encoding.cpp
   unit/test_txtz.cpp
   unit/test_compression.cpp
   unit/test_xml.cpp
