@@ -95,3 +95,38 @@ TEST_CASE("SIMD Latin-1 and Windows-1252 to UTF-8 equal the reference on every I
     ce::simd::isa_reset();
     REQUIRE(isas >= 1);
 }
+
+// Windows-1252 text with clusters of C1 bytes (0x80..0x9F): the vector paths hand 64- or 256-byte windows to the table loop. Lengths
+// that straddle those windows, clusters at every offset, densities from one stray byte to all-C1, and guard bytes past the 3*n reserve.
+TEST_CASE("Windows-1252 with clustered C1 bytes equals the reference on every ISA and window size") {
+    std::mt19937_64 g(7);
+    for (const auto isa : {ce::simd::Isa::Scalar, ce::simd::Isa::Avx2, ce::simd::Isa::Avx512, ce::simd::Isa::Neon}) {
+        if (!ce::simd::isa_force(isa)) continue;
+        INFO("isa " << ce::simd::isa_name(isa));
+        for (std::size_t n : {63u, 64u, 65u, 127u, 128u, 191u, 255u, 256u, 257u, 300u, 319u, 320u, 321u, 511u, 512u, 513u, 700u, 1025u}) {
+            for (unsigned c1_per_1000 : {0u, 1u, 10u, 50u, 250u, 1000u}) {
+                for (int rep = 0; rep < 4; ++rep) {
+                    std::vector<std::uint8_t> in(n);
+                    for (auto &b : in) {
+                        const unsigned r = static_cast<unsigned>(g() % 1000);
+                        b = r < c1_per_1000 ? static_cast<std::uint8_t>(0x80 + g() % 32)
+                                            : (g() % 4 == 0 ? static_cast<std::uint8_t>(0xa0 + g() % 96) : static_cast<std::uint8_t>(g() % 128));
+                    }
+                    if (rep == 3 && n > 70) for (std::size_t k = 60; k < 70; ++k) in[k] = static_cast<std::uint8_t>(0x80 + k % 32); // a cluster at a window edge
+                    const std::string want = ref_cp1252(in);
+                    std::string b(3 * n + 64, '\xAB');
+                    const std::size_t w = ce::simd::cp1252_to_utf8(in.data(), n, b.data());
+                    REQUIRE(w == want.size());
+                    REQUIRE(b.substr(0, w) == want);
+                    REQUIRE(b.find_first_not_of('\xAB', 3 * n) == std::string::npos);
+                    const std::string want1 = ref_latin1(in);
+                    std::string a(want1.size() + 64, '\xAB');
+                    REQUIRE(ce::simd::latin1_to_utf8(in.data(), n, a.data()) == want1.size());
+                    REQUIRE(a.substr(0, want1.size()) == want1);
+                    REQUIRE(a.find_first_not_of('\xAB', want1.size()) == std::string::npos);
+                }
+            }
+        }
+    }
+    ce::simd::isa_reset();
+}
