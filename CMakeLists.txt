@@ -34,9 +34,9 @@ add_subdirectory(third_party/catch2 EXCLUDE_FROM_ALL)
 enable_testing()
 add_subdirectory(tests)
 
-# --- optional GPU experiment: Latin-1 decoding by prefix scan (needs the sibling src_VkCompute and glslc) ---
-set(CE_VKC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../src_VkCompute" CACHE PATH
-    "Path of the vk_compute repository (src_VkCompute), for the optional GPU Latin-1 test")
+# --- optional GPU experiment: Latin-1 decoding by prefix scan (needs the sibling src_VulkanCompute and glslc) ---
+set(CE_VKC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../src_VulkanCompute" CACHE PATH
+    "Path of the vk_compute repository (src_VulkanCompute), for the optional GPU Latin-1 test")
 get_filename_component(CE_VKC_DIR "${CE_VKC_DIR}" ABSOLUTE BASE_DIR "${CMAKE_BINARY_DIR}")
 find_program(CE_GLSLC glslc)
 if(EXISTS "${CE_VKC_DIR}/CMakeLists.txt" AND CE_GLSLC)
@@ -59,7 +59,7 @@ if(EXISTS "${CE_VKC_DIR}/CMakeLists.txt" AND CE_GLSLC)
   add_test(NAME gpu_latin1_test COMMAND gpu_latin1_test)
   set_tests_properties(gpu_latin1_test PROPERTIES TIMEOUT 600 SKIP_RETURN_CODE 77)
 else()
-  message(STATUS "test_EpubEngine: src_VkCompute or glslc not found: gpu_latin1_test is not built")
+  message(STATUS "test_EpubEngine: src_VulkanCompute or glslc not found: gpu_latin1_test is not built")
 endif()
 
 if(CE_BUILD_FUZZERS)
